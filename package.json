@@ -61,6 +61,9 @@
         "string_decoder": "npm:@unabandoned/string_decoder@^1.4.4",
         "url": "npm:@unabandoned/url@^0.11.11",
         "util": "npm:@unabandoned/util@^0.12.14",
-        "websocket-driver": "^0.8.3"
+        "websocket-driver": "^0.8.3",
+        "debug": "npm:@unabandoned/debug@^5.0.0",
+        "http-errors": "npm:@unabandoned/http-errors@^3.0.0",
+        "mime-types": "npm:@unabandoned/mime-types@^4.0.0"
     }
 }
