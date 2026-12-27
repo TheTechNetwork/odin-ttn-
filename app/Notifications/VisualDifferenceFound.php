@@ -2,11 +2,11 @@
 
 namespace App\Notifications;
 
-use App\Website;
 use App\VisualDiff;
+use App\Website;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class VisualDifferenceFound extends Notification
 {
@@ -24,9 +24,6 @@ class VisualDifferenceFound extends Notification
 
     /**
      * Create a new notification instance.
-     *
-     * @param Website $website
-     * @param VisualDiff $scan
      */
     public function __construct(Website $website, VisualDiff $scan)
     {
@@ -54,7 +51,7 @@ class VisualDifferenceFound extends Notification
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject('🌄 Visual Difference on: ' . $this->website->url)
+            ->subject('🌄 Visual Difference on: '.$this->website->url)
             ->markdown('mail.visual-diff', [
                 'website' => $this->website,
                 'scan' => $this->scan,

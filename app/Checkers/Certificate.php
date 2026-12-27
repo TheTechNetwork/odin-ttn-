@@ -2,36 +2,29 @@
 
 namespace App\Checkers;
 
-use App\Website;
 use App\CertificateScan;
-use VisualAppeal\SslLabs;
-use App\Notifications\CertificateIsWeak;
-use Spatie\SslCertificate\SslCertificate;
-use App\Notifications\CertificateIsInvalid;
-use App\Notifications\CertificateWillExpire;
 use App\Notifications\CertificateHasExpired;
 use App\Notifications\CertificateIsExpiring;
+use App\Notifications\CertificateIsInvalid;
+use App\Notifications\CertificateIsWeak;
+use App\Notifications\CertificateWillExpire;
+use App\Support\CertificateLookup;
+use App\Support\SslLabs;
+use App\Website;
+use Exception;
 
 class Certificate
 {
-    private $website;
+    public function __construct(private Website $website) {}
 
-    private $scan;
-
-    public function __construct(Website $website)
+    public function run(): void
     {
-        $this->website = $website;
+        $this->notify($this->fetch());
     }
 
-    public function run()
+    private function fetch(): CertificateScan
     {
-        $this->fetch();
-        $this->notify();
-    }
-
-    private function fetch()
-    {
-        $certificate = SslCertificate::createForHostName($this->website->certificate_hostname);
+        $certificate = app(CertificateLookup::class)->find($this->website->certificate_hostname);
 
         $scan = new CertificateScan([
             'issuer' => $certificate->getIssuer(),
@@ -46,59 +39,40 @@ class Certificate
 
         $this->website->certificates()->save($scan);
 
-        $labs = new SslLabs();
-
-        $result = $labs->analyze(
-            $this->website->certificate_hostname,
-            $publish = false,
-            $startNew = false,
-            $fromCache = true,
-            $maxAge = 12,
-            $all = null,
-            $ignoreMismatch = false
-        );
-
-        foreach ($result->endpoints ?? [] as $endpoint) {
-            if ($endpoint->statusMessage === 'Ready') {
-                $scan->grade = $endpoint->grade;
-                $scan->save();
-                $this->scan = $scan;
-                break;
-            }
+        if ($grade = $this->grade()) {
+            $scan->update(['grade' => $grade]);
         }
 
-        if (app()->runningInConsole()) {
-            if (!$scan->exists) {
-                dump('Scan still in progress...');
-                dump($result);
-            }
+        return $scan;
+    }
+
+    /**
+     * The grade is a bonus: the certificate was checked, whether SSL Labs answers or not.
+     */
+    private function grade(): ?string
+    {
+        try {
+            return app(SslLabs::class)->grade($this->website->certificate_hostname);
+        } catch (Exception $exception) {
+            logger()->warning($exception->getMessage());
+
+            return null;
         }
     }
 
-    private function notify($notification = null)
+    private function notify(CertificateScan $scan): void
     {
-        $this->scan = $this->website->certificates()->latest()->first();
+        $notification = match (true) {
+            ! $scan->was_valid => new CertificateIsInvalid($this->website, $scan),
+            $scan->did_expire => new CertificateHasExpired($this->website, $scan),
+            (int) now()->diffInHours($scan->valid_to, true) <= 24 => new CertificateIsExpiring($this->website, $scan),
+            (int) now()->diffInDays($scan->valid_to, true) <= 7 => new CertificateWillExpire($this->website, $scan),
+            in_array($scan->grade, ['C', 'D', 'E', 'F']) => new CertificateIsWeak($this->website, $scan),
+            default => null,
+        };
 
-        if (!$this->scan) {
-            return null;
+        if ($notification) {
+            $this->website->user->notify($notification);
         }
-
-        if (!$this->scan->was_valid) {
-            $notification = new CertificateIsInvalid($this->website, $this->scan);
-        } elseif ($this->scan->did_expire) {
-            $notification = new CertificateHasExpired($this->website, $this->scan);
-        } elseif (now()->diffInHours($this->scan->valid_to) <= 24) {
-            $notification = new CertificateIsExpiring($this->website, $this->scan);
-        } elseif (now()->diffInDays($this->scan->valid_to) <= 7) {
-            $notification = new CertificateWillExpire($this->website, $this->scan);
-        } elseif (in_array($this->scan->grade, ['C', 'D', 'E', 'F'])) {
-            $notification = new CertificateIsWeak($this->website, $this->scan);
-        }
-
-        if (!$notification) {
-            return null;
-        }
-
-        $this->website->user->notify($notification);
     }
 }

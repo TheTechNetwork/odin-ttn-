@@ -46,8 +46,9 @@ trait HasUptime
             $this->limitResults = true;
         }
 
+        // Cached as plain values: no classes are rebuilt from the cache.
         return cache()->rememberForever($this->cache_key, function () {
-            return [
+            return json_decode(json_encode([
                 'uptime' => $this->uptime_summary,
                 'response_time' => $this->response_time,
                 'response_times' => $this->response_times,
@@ -55,13 +56,13 @@ trait HasUptime
                 'online_time' => $this->uptime,
                 'last_incident' => $this->last_incident,
                 'events' => $this->recent_events,
-            ];
+            ]), true);
         });
     }
 
     public function getCacheKeyAttribute()
     {
-        return 'uptime_' . $this->getKey();
+        return 'uptime_report_'.$this->getKey();
     }
 
     public function getLastIncidentAttribute()
@@ -71,7 +72,7 @@ trait HasUptime
             ->sortByDesc('created_at')
             ->first();
 
-        if (!$event) {
+        if (! $event) {
             return 'No downtime recorded';
         }
 
@@ -85,7 +86,7 @@ trait HasUptime
     {
         $event = $this->uptimes->sortByDesc('created_at')->first();
 
-        if (!$event) {
+        if (! $event) {
             return true;
         }
 
@@ -101,23 +102,23 @@ trait HasUptime
         $online = $child->uptimes()->firstWhere('was_online', 1);
         $offline = $child->uptimes()->firstWhere('was_online', 0);
 
-        if (!$latest) {
+        if (! $latest) {
             return 'Still collecting data...';
         }
 
         if ($latest->offline) {
             if ($offline && $online) {
-                return now()->diffAsCarbonInterval($online->created_at)->forHumans(['join' => true]);
+                return now()->diffAsCarbonInterval($online->created_at, true)->forHumans(['join' => true]);
             }
 
             return 'Site never previously recorded as online.';
         }
 
-        if (!$offline) {
-            return now()->diffAsCarbonInterval($online->created_at)->forHumans(['join' => true]);
+        if (! $offline) {
+            return now()->diffAsCarbonInterval($online->created_at, true)->forHumans(['join' => true]);
         }
 
-        return $offline->created_at->diffAsCarbonInterval(now())->forHumans(['join' => true]);
+        return $offline->created_at->diffAsCarbonInterval(now(), true)->forHumans(['join' => true]);
     }
 
     public function getResponseTimesAttribute()
@@ -126,10 +127,10 @@ trait HasUptime
             ->sortByDesc('created_at')
             ->take(25)
             ->transform(function (UptimeScan $scan) {
-               return [
-                   'date' => $scan->created_at,
-                   'value' => $scan->response_time,
-               ];
+                return [
+                    'date' => $scan->created_at,
+                    'value' => $scan->response_time,
+                ];
             })
             ->values();
     }
@@ -138,7 +139,7 @@ trait HasUptime
     {
         $time = $this->response_times->first();
 
-        if (!$time) {
+        if (! $time) {
             return '-';
         }
 
@@ -233,7 +234,7 @@ trait HasUptime
                 'state' => $events->first()->online ? 'up' : 'down',
                 'reason' => $events->first()->response_status,
                 'date' => $events->first()->created_at,
-                'duration' => $events->first()->created_at->diffAsCarbonInterval($events->last()->created_at)->forHumans(['join' => true]),
+                'duration' => $events->first()->created_at->diffAsCarbonInterval($events->last()->created_at, true)->forHumans(['join' => true]),
             ];
         });
     }
@@ -244,15 +245,15 @@ trait HasUptime
         $lastEvent = $events->first();
 
         if ($lastEvent['state'] !== 'up') {
-            return now()->diffAsCarbonInterval($lastEvent['date'])->forHumans(['join' => true]);
+            return now()->diffAsCarbonInterval($lastEvent['date'], true)->forHumans(['join' => true]);
         }
 
         $downEvent = $events->firstWhere('state', 'down');
 
-        if (!$downEvent) {
+        if (! $downEvent) {
             return 'Unknown...';
         }
 
-        return $lastEvent['date']->diffAsCarbonInterval($downEvent['date'])->forHumans(['join' => true]);
+        return $lastEvent['date']->diffAsCarbonInterval($downEvent['date'], true)->forHumans(['join' => true]);
     }
 }

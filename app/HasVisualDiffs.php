@@ -22,5 +22,4 @@ trait HasVisualDiffs
             return filter_var($url, FILTER_VALIDATE_URL);
         })->values();
     }
-
 }

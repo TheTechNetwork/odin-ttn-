@@ -22,6 +22,6 @@ class CertificateScan extends Model
 
     public function getExpiresInAttribute()
     {
-        return now()->diffAsCarbonInterval($this->valid_to)->forHumans(['join' => true]);
+        return now()->diffAsCarbonInterval($this->valid_to, true)->forHumans(['join' => true]);
     }
 }

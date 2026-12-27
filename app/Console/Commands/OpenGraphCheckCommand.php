@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Jobs\OpenGraphCheck;
-use App\Jobs\RobotsCheck;
 use App\Website;
 use Illuminate\Console\Command;
 
@@ -32,7 +31,7 @@ class OpenGraphCheckCommand extends Command
     {
         $websiteId = $this->argument('website');
 
-        OpenGraphCheck::dispatchNow(
+        OpenGraphCheck::dispatchSync(
             Website::findOrFail($websiteId)
         );
     }

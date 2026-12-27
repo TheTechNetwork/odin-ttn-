@@ -2,215 +2,106 @@
 
 namespace App\Http\Controllers;
 
-use Exception;
 use App\Website;
-use Maelstrom\Panel;
-use ReflectionException;
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-use Illuminate\Routing\Redirector;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Http\Request;
 
 class WebsiteController extends Controller
 {
+    private const PER_PAGE = 20;
 
-    /**
-     * @var Panel
-     */
-    private $panel;
+    private const MAX_PER_PAGE = 100;
 
-    public function __construct()
+    public function index(Request $request): View
     {
-        $this->panel = maelstrom(Website::class)
-            ->setNameField('url')
-            ->setPerPage(20)
-            ->setTableHeadings([
-                [
-                    'name' => 'url',
-                    'label' => 'Website',
-                    'type' => 'EditLinkColumn',
-                    'searchable' => true,
-                    'searchColumn' => 'url',
-                ],
-                [
-                    'name' => 'ssl_enabled',
-                    'type' => 'BooleanColumn',
-                    'label' => 'SSL',
-                    'align' => 'center',
-                ],
-                [
-                    'name' => 'dns_enabled',
-                    'type' => 'BooleanColumn',
-                    'label' => 'DNS',
-                    'align' => 'center',
-                ],
-                [
-                    'name' => 'uptime_enabled',
-                    'type' => 'BooleanColumn',
-                    'label' => 'Uptime',
-                    'align' => 'center',
-                ],
-                [
-                    'name' => 'robots_enabled',
-                    'type' => 'BooleanColumn',
-                    'label' => 'Robots',
-                    'align' => 'center',
-                ],
-                [
-                    'name' => 'cron_enabled',
-                    'type' => 'BooleanColumn',
-                    'label' => 'Crons',
-                    'align' => 'center',
-                ],
-                [
-                    'name' => 'crawler_enabled',
-                    'type' => 'BooleanColumn',
-                    'label' => 'Crawler',
-                    'align' => 'center',
-                ],
-                [
-                    'name' => 'visual_diff_enabled',
-                    'type' => 'BooleanColumn',
-                    'label' => 'Visual Diffs',
-                    'align' => 'center',
-                ],
-            ]);
-    }
+        $search = trim((string) $request->string('search'));
+        $perPage = $request->integer('per_page', self::PER_PAGE);
 
-    /**
-     * Display a listing of the resource.
-     *
-     * @return Response
-     */
-    public function index()
-    {
-        return $this->panel->index('websites-index');
-    }
+        $websites = Website::query()
+            ->when($search !== '', fn ($query) => $query->whereLike('url', '%'.$search.'%'))
+            ->orderBy('id')
+            ->paginate(min(max($perPage, 1), self::MAX_PER_PAGE))
+            ->withQueryString();
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return Response
-     */
-    public function create()
-    {
-        return $this->panel->create('websites-create');
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param Request $request
-     * @return Response
-     * @throws ReflectionException
-     */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'url' => 'required|url',
-            'ssl_enabled' => 'boolean',
-            'robots_enabled' => 'boolean',
-            'dns_enabled' => 'boolean',
-            'uptime_enabled' => 'boolean',
-            'uptime_keyword' => 'required_if:uptime_enabled,1',
-            'cron_enabled' => 'boolean',
-            'cron_key' => 'required_if:cron_enabled,1',
+        return view('websites-index', [
+            'websites' => $websites,
+            'search' => $search,
         ]);
+    }
 
-        $this->panel->beforeSave(function ($data) use ($request) {
-            $data['user_id'] = $request->user()->id;
+    public function create(): View
+    {
+        return view('websites-create');
+    }
 
-            return $data;
-        });
-
-        $website = $this->panel->store('Website Added - Monitoring will start immediately.');
+    public function store(Request $request): RedirectResponse
+    {
+        $website = new Website($this->validated($request));
+        $website->user_id = $request->user()->id;
+        $website->save();
 
         $website->runInitialScans();
 
-        return $this->panel->redirect('edit');
+        return redirect()->route('websites.edit', $website)
+            ->with('flash', 'Website Added - Monitoring will start immediately.');
+    }
+
+    public function show(Website $website): RedirectResponse
+    {
+        return redirect()->route('websites.edit', $website);
+    }
+
+    public function edit(Website $website): View
+    {
+        return view('websites-show', ['entry' => $website]);
+    }
+
+    public function update(Request $request, Website $website): RedirectResponse
+    {
+        $website->update($this->validated($request));
+
+        return redirect()->route('websites.edit', $website)->with('flash', 'Changes saved.');
+    }
+
+    public function destroy(Website $website): RedirectResponse
+    {
+        $website->delete();
+
+        return redirect()->route('websites.index')->with('flash', 'Website removed.');
+    }
+
+    public function bulk(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'action' => 'required|in:delete',
+            'selected' => 'required|array',
+            'selected.*' => 'integer',
+        ]);
+
+        $deleted = Website::query()->whereKey($data['selected'])->get()->each->delete()->count();
+
+        return redirect()->route('websites.index')
+            ->with('flash', trans_choice('{1} :count website removed.|[0,*] :count websites removed.', $deleted));
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param Website $website
-     * @return Response
+     * @return array<string, mixed>
      */
-    public function show(Website $website)
+    private function validated(Request $request): array
     {
-        $this->panel->setEntry($website);
-
-        return $this->panel->redirect('edit');
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param Website $website
-     * @return Response
-     */
-    public function edit(Website $website)
-    {
-        $this->panel->setEntry($website);
-
-        return $this->panel->edit('websites-show');
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param Request $request
-     * @param Website $website
-     * @return Response
-     * @throws ReflectionException
-     */
-    public function update(Request $request, Website $website)
-    {
-        $request->validate([
-            'url' => 'required|url',
+        return $request->validate([
+            'url' => 'required|url:http,https',
             'ssl_enabled' => 'boolean',
             'robots_enabled' => 'boolean',
             'dns_enabled' => 'boolean',
             'uptime_enabled' => 'boolean',
-            'uptime_keyword' => 'required_if:uptime_enabled,1',
+            'uptime_keyword' => 'nullable|string|max:191|required_if:uptime_enabled,1',
             'cron_enabled' => 'boolean',
-            'cron_key' => 'required_if:cron_enabled,1',
+            'cron_key' => 'nullable|string|max:191|required_if:cron_enabled,1',
+            'crawler_enabled' => 'boolean',
+            'visual_diff_enabled' => 'boolean',
+            'visual_diff_urls' => 'nullable|string',
         ]);
-
-        $this->panel->setEntry($website);
-
-        $this->panel->update('Changes saved.');
-
-        return $this->panel->redirect('edit');
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param Website $website
-     * @return void
-     * @throws Exception
-     */
-    public function destroy(Website $website)
-    {
-        $this->panel->setEntry($website);
-
-        $this->panel->destroy('Website removed.');
-
-        // Artisan::call('horizon:terminate');
-
-        return $this->panel->redirect('index');
-    }
-
-    /**
-     * @return RedirectResponse|Redirector
-     * @throws Exception
-     */
-    public function bulk()
-    {
-        $this->panel->handleBulkActions();
-
-        return $this->panel->redirect('index');
     }
 }

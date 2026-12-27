@@ -11,14 +11,12 @@ class RobotCompareController extends Controller
     /**
      * Handle the incoming request.
      *
-     * @param Request $request
-     * @param Website $website
      * @return array
      */
     public function __invoke(Request $request, Website $website)
     {
         if ($request->has('refresh')) {
-            RobotsCheck::dispatchNow($website);
+            RobotsCheck::dispatchSync($website);
         }
 
         $scans = $website->last_robot_scans;

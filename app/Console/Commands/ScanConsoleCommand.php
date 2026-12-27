@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Website;
 use App\Jobs\PageCheck;
+use App\Website;
 use Illuminate\Console\Command;
 
 class ScanConsoleCommand extends Command

@@ -2,36 +2,37 @@
 
 namespace App\Checkers;
 
-use Embed\Embed;
-use App\Website;
 use App\OpenGraphScan;
+use App\Website;
+use Embed\Embed;
 
 class OpenGraph
 {
-    private $website;
+    public function __construct(private Website $website) {}
 
-    public function __construct(Website $website)
+    public function run(): void
     {
-        $this->website = $website;
-    }
+        $embed = app(Embed::class);
 
-    public function run()
-    {
-        $this->fetch();
-    }
+        // Embed refuses private addresses, but the monitored website itself may be on the local network.
+        $crawler = $embed->getCrawler();
+        $crawler->setUrlPolicy($crawler->getUrlPolicy()->withAllowedHosts(
+            trim((string) parse_url($this->website->url, PHP_URL_HOST), '[]')
+        ));
 
-    private function fetch()
-    {
-        $info = Embed::create($this->website->url);
+        $info = $embed->get($this->website->url);
 
-        $scan = new OpenGraphScan([
+        $this->website->openGraph()->save(new OpenGraphScan([
             'title' => $info->title,
             'description' => $info->description,
-            'image' => $info->image,
-            'url' => $info->url,
-            'icon' => $info->providerIcon,
-        ]);
+            'image' => $this->address($info->image),
+            'url' => $this->address($info->url),
+            'icon' => $this->address($info->icon ?? $info->favicon),
+        ]));
+    }
 
-        $this->website->openGraph()->save($scan);
+    private function address(mixed $uri): ?string
+    {
+        return $uri === null ? null : (string) $uri;
     }
 }

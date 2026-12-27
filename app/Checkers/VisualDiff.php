@@ -2,116 +2,83 @@
 
 namespace App\Checkers;
 
-use Exception;
-use App\Website;
-use Ramsey\Uuid\Uuid;
-use App\VisualDiff as Model;
-use Spatie\Browsershot\Browsershot;
-use Illuminate\Support\Facades\Storage;
 use App\Notifications\VisualDifferenceFound;
+use App\Support\Browser;
+use App\Support\ImageDiff;
+use App\VisualDiff as Scan;
+use App\Website;
+use Exception;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class VisualDiff
 {
-    private $website;
+    // Fewer changed pixels than this are rendering noise.
+    private const TOLERATED_PIXELS = 40;
 
-    private $scan;
+    public function __construct(private Website $website, private string $url) {}
 
-    private $url;
-
-    public function __construct(Website $website, $url)
+    public function run(): void
     {
-        $this->website = $website;
-        $this->url = $url;
-    }
-
-    public function run()
-    {
-        $this->fetch();
-        $this->compare();
-        $this->notify();
-    }
-
-    private function fetch()
-    {
-        $filename = (string) Uuid::uuid4() . '.png';
-
-        $this->scan = new Model([
-            'url' => $this->url,
-            'screenshot' => $filename,
-        ]);
-
         try {
-            Browsershot::url($this->url)
-                ->windowSize(1440, 1024)
-                ->userAgent(config('app.user_agent'))
-                ->fullPage()
-                ->waitUntilNetworkIdle()
-                ->setDelay(5000)
-                ->save(
-                    Storage::disk('screenshots')->path($filename)
-                );
-
-            $this->website->visualDiffs()->save($this->scan);
+            $scan = $this->fetch();
+            $this->compare($scan);
         } catch (Exception $exception) {
-            if (app()->environment('dev')) {
-                throw $exception;
-            }
-        }
-    }
+            logger()->error($exception->getMessage(), ['url' => $this->url]);
 
-    private function compare()
-    {
-        $lastScan = $this->website->visualDiffs()
-            ->latest()
-            ->where('id', '!=', $this->scan->id)
-            ->where('url', $this->url)
-            ->first();
-
-        if (!$lastScan) {
             return;
         }
 
-        if ($lastScan->image->getHeight() > $this->scan->image->getHeight()) {
-            $this->scan->image->resizeCanvas(null, $lastScan->image->getHeight(), 'top-left')->save();
-        } else {
-            $lastScan->image->resizeCanvas(null, $this->scan->image->getHeight(), 'top-left')->save();
+        if ($scan->diff_found) {
+            $this->website->user->notify(new VisualDifferenceFound($this->website, $scan));
         }
-
-        $differ = \BeyondCode\VisualDiff\VisualDiff::diff(
-            $lastScan->full_screenshot_path,
-            $this->scan->full_screenshot_path
-        );
-
-        $this->scan->diff_path = 'diff-' . $this->scan->id . '-' . $lastScan->id . '.png';
-        $this->scan->compared_with = $lastScan->id;
-
-        try {
-            $diff = $differ->save(
-                Storage::disk('screenshots')->path($this->scan->diff_path)
-            );
-
-            $this->scan->diff_found = data_get($diff, 'pixels', 0) > 40;
-        } catch (Exception $exception) {
-            if (app()->environment('dev')) {
-                throw $exception;
-            }
-        }
-
-        $this->scan->save();
     }
 
-    private function notify()
+    private function fetch(): Scan
     {
-        if (!$this->scan) {
-            return null;
+        $disk = Storage::disk('screenshots');
+        $filename = Str::uuid().'.png';
+
+        // The browser writes the file itself, so the folder has to be there.
+        $disk->makeDirectory('');
+
+        app(Browser::class)->open($this->url)
+            ->windowSize(1440, 1024)
+            ->fullPage()
+            ->waitUntilNetworkIdle()
+            ->setDelay(5000)
+            ->save($disk->path($filename));
+
+        return $this->website->visualDiffs()->create([
+            'url' => $this->url,
+            'screenshot' => $filename,
+        ]);
+    }
+
+    private function compare(Scan $scan): void
+    {
+        $lastScan = $this->website->visualDiffs()
+            ->latest()
+            ->whereKeyNot($scan->id)
+            ->where('url', $this->url)
+            ->first();
+
+        if (! $lastScan || ! Storage::disk('screenshots')->exists($lastScan->screenshot)) {
+            return;
         }
 
-        if (empty($this->scan->diff_found)) {
-            return null;
-        }
+        $path = 'diff-'.$scan->id.'-'.$lastScan->id.'.png';
 
-         $this->website->user->notify(
-             new VisualDifferenceFound($this->website, $this->scan)
-         );
+        $pixels = app(ImageDiff::class)->save(
+            $lastScan->full_screenshot_path,
+            $scan->full_screenshot_path,
+            Storage::disk('screenshots')->path($path)
+        );
+
+        $scan->update([
+            'diff_path' => $path,
+            'compared_with' => $lastScan->id,
+            'diff_found' => $pixels > self::TOLERATED_PIXELS,
+        ]);
     }
 }

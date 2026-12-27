@@ -12,13 +12,12 @@ class OpenGraphController extends Controller
     /**
      * Handle the incoming request.
      *
-     * @param Request $request
      * @return Response
      */
     public function __invoke(Request $request, Website $website)
     {
         if ($request->has('refresh')) {
-            OpenGraphCheck::dispatchNow($website);
+            OpenGraphCheck::dispatchSync($website);
         }
 
         return $website->openGraph()->latest()->first();

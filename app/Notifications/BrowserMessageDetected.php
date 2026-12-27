@@ -2,13 +2,11 @@
 
 namespace App\Notifications;
 
-use App\Website;
 use App\CrawledPage;
-use App\CertificateScan;
+use App\Website;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class BrowserMessageDetected extends Notification
 {
@@ -26,9 +24,6 @@ class BrowserMessageDetected extends Notification
 
     /**
      * Create a new notification instance.
-     *
-     * @param Website $website
-     * @param CrawledPage $page
      */
     public function __construct(Website $website, CrawledPage $page)
     {
@@ -51,12 +46,12 @@ class BrowserMessageDetected extends Notification
      * Get the mail representation of the notification.
      *
      * @param  mixed  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
+     * @return MailMessage
      */
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject('📟 Browser Message Detected: ' . $this->website->url)
+            ->subject('📟 Browser Message Detected: '.$this->website->url)
             ->markdown('mail.browser-message', [
                 'website' => $this->website,
                 'page' => $this->page,

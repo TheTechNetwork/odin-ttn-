@@ -2,26 +2,26 @@
 
 namespace App;
 
-use Exception;
+use App\Jobs\CertificateCheck;
 use App\Jobs\DnsCheck;
+use App\Jobs\OpenGraphCheck;
 use App\Jobs\RobotsCheck;
 use App\Jobs\UptimeCheck;
-use App\Jobs\OpenGraphCheck;
 use App\Jobs\VisualDiffCheck;
-use App\Jobs\CertificateCheck;
-use Illuminate\Database\Eloquent\Model;
+use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Website extends Model
 {
-    use HasDns;
-    use HasCrons;
-    use HasUptime;
-    use HasRobots;
-    use HasOpenGraph;
     use HasCertificates;
     use HasCrawledPages;
+    use HasCrons;
+    use HasDns;
+    use HasOpenGraph;
+    use HasRobots;
+    use HasUptime;
     use HasVisualDiffs;
 
     protected $fillable = [
@@ -46,9 +46,11 @@ class Website extends Model
         static::addGlobalScope('team', function (Builder $builder) {
             $request = request();
 
-            if ($request->filled('key')) {
+            // Cron pings identify themselves with the key of the website.
+            // Everywhere else a website belongs to whoever is signed in.
+            if ($request->routeIs('ping.*') && is_string($request->input('key'))) {
                 $builder->where('cron_key', $request->input('key'));
-            } elseif (!app()->runningInConsole()) {
+            } elseif (! app()->runningInConsole()) {
                 if (auth()->check()) {
                     $builder->where('user_id', auth()->id());
                 } else {
@@ -66,71 +68,46 @@ class Website extends Model
         return $this->belongsTo(User::class);
     }
 
-    /**
-     * @param $builder
-     * @param $type
-     */
     public function scopeNotAlreadyQueued($builder, $type)
     {
-        $builder->where('in_queue_' . $type, 0);
+        $builder->where('in_queue_'.$type, 0);
     }
 
-    /**
-     * @param $builder
-     */
     public function scopeCanScanCertificates($builder)
     {
         $builder->notAlreadyQueued('ssl')
             ->where('ssl_enabled', 1);
     }
 
-    /**
-     * @param $builder
-     */
     public function scopeCanCrawl($builder)
     {
         $builder->notAlreadyQueued('crawler')
             ->where('crawler_enabled', 1);
     }
 
-    /**
-     * @param $builder
-     */
     public function scopeCanScanDns($builder)
     {
         $builder->notAlreadyQueued('dns')
             ->where('dns_enabled', 1);
     }
 
-    /**
-     * @param $builder
-     */
     public function scopeCanScanOpenGraph($builder)
     {
         $builder->notAlreadyQueued('og');
     }
 
-    /**
-     * @param $builder
-     */
     public function scopeCanScanRobots($builder)
     {
         $builder->notAlreadyQueued('robots')
             ->where('robots_enabled', 1);
     }
 
-    /**
-     * @param $builder
-     */
     public function scopeCanScanUptime($builder)
     {
         $builder->notAlreadyQueued('uptime')
             ->where('uptime_enabled', 1);
     }
 
-    /**
-     * @param $builder
-     */
     public function scopeCanScanVisualDiffs($builder)
     {
         $builder->where('visual_diff_enabled', 1);
@@ -161,7 +138,9 @@ class Website extends Model
             }
 
             if ($this->visual_diff_enabled) {
-                VisualDiffCheck::dispatch($this);
+                $this->visual_urls_to_scan->each(function ($url) {
+                    VisualDiffCheck::dispatch($this, $url);
+                });
             }
         } catch (Exception $e) {
             logger($e->getMessage());
@@ -170,13 +149,13 @@ class Website extends Model
 
     public function queue(string $type)
     {
-        $this->{'in_queue_' . $type} = 1;
+        $this->{'in_queue_'.$type} = 1;
         $this->save();
     }
 
     public function unqueue(string $type)
     {
-        $this->{'in_queue_' . $type} = 0;
+        $this->{'in_queue_'.$type} = 0;
         $this->save();
     }
 
@@ -196,13 +175,11 @@ class Website extends Model
         return route('websites.show', $this->id);
     }
 
-    /**
-     * @param $value
-     */
     public function setUrlAttribute($value)
     {
         $parts = parse_url($value);
 
-        $this->attributes['url'] = sprintf('%s://%s', $parts['scheme'], $parts['host']);
+        $this->attributes['url'] = sprintf('%s://%s', $parts['scheme'], $parts['host'])
+            .(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 }

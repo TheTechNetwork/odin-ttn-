@@ -16,7 +16,6 @@ trait HasRobots
 
     public function getRobotsUrlAttribute()
     {
-        return $this->url . '/robots.txt';
+        return $this->url.'/robots.txt';
     }
-
 }

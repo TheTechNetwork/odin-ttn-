@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\CertificateCheck;
 use App\Jobs\OpenGraphCheck;
 use App\Website;
 use Illuminate\Console\Command;
@@ -32,7 +31,7 @@ class ScanOpenGraphCommand extends Command
     {
         Website::canScanOpenGraph()->get()->each(function (Website $website) {
             OpenGraphCheck::dispatch($website);
-            dump('Open Graph check queued for ' . $website->url);
+            dump('Open Graph check queued for '.$website->url);
         });
     }
 }

@@ -31,7 +31,7 @@ class RobotCheckCommand extends Command
     {
         $websiteId = $this->argument('website');
 
-        RobotsCheck::dispatchNow(
+        RobotsCheck::dispatchSync(
             Website::findOrFail($websiteId)
         );
     }

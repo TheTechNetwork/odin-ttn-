@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Website;
 use App\Jobs\DnsCheck;
+use App\Website;
 use Illuminate\Http\Request;
 
 class DnsCompareController extends Controller
@@ -11,14 +11,12 @@ class DnsCompareController extends Controller
     /**
      * Handle the incoming request.
      *
-     * @param Request $request
-     * @param Website $website
      * @return array
      */
     public function __invoke(Request $request, Website $website)
     {
         if ($request->has('refresh')) {
-            DnsCheck::dispatchNow($website);
+            DnsCheck::dispatchSync($website);
         }
 
         $scans = $website->last_dns_scans;

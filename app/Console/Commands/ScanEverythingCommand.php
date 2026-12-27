@@ -2,13 +2,12 @@
 
 namespace App\Console\Commands;
 
-use App\Website;
+use App\Jobs\CertificateCheck;
 use App\Jobs\DnsCheck;
 use App\Jobs\PageCheck;
 use App\Jobs\RobotsCheck;
 use App\Jobs\UptimeCheck;
-use App\Checkers\Certificate;
-use App\Jobs\CertificateCheck;
+use App\Website;
 use Illuminate\Console\Command;
 
 class ScanEverythingCommand extends Command
@@ -35,7 +34,7 @@ class ScanEverythingCommand extends Command
     public function handle()
     {
         Website::all()->each(function (Website $website) {
-            dump('Running monitors for ' . $website->url);
+            dump('Running monitors for '.$website->url);
             CertificateCheck::dispatch($website);
             dump('Certificate check queued.');
             RobotsCheck::dispatch($website);

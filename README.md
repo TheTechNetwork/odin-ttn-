@@ -2,13 +2,13 @@
 
 ## Disclaimer
 
-Odin is an example project built using [Maelstrom CMS Toolkit](https://www.maelstrom-cms.com/).
+Odin started as an example project for the [Maelstrom CMS Toolkit](https://www.maelstrom-cms.com/), and no longer uses it.
 
 It is not a final release - it's an in-house tool which we use to provide basic monitoring with email alerts that receives regular bug fixes and new features as/when we need them internally.
 
 We're simply open-sourcing it to allow others that might find it useful to use to use, we don't provide any support SLAs, however if bugs are found we'll investigate when we can, and if there's feature requests we'll consider. Pull Requests for new features/bug fixes are welcome, however we recommend opening an issue and discussing them before spending time doing it.
 
-Theres no automated testing, and most likely won't work for anything less than PHP 7.3 - We run on nginx but would work on apache 2.4+
+It needs PHP 8.4 or newer and Node.js 22.12 or newer. We run on nginx but would work on apache 2.4+. The tests run with `php artisan test`.
 
 ## What is it?
 
@@ -40,51 +40,56 @@ Odin is a domain monitoring tool which has the following monitors:
 
 ## Installing
 
-You should be able to follow any (good) up to date Laravel install guide, the jist is as follows:
-
 -   git clone the repository
 -   composer install
 -   npm install
 -   copy .env.example to .env and modify the settings
--   npm run dev/watch/prod
+-   php artisan key:generate
+-   php artisan migrate
+-   php artisan storage:link
+-   npm run build (or npm run dev, while working on the interface)
+
+For the scans to run, add Laravel's scheduler to your crontab: `* * * * * cd /path/to/odin && php artisan schedule:run`
+
+There is a step by step guide for [Ubuntu](docs/INSTALLATION_UBUNTU.md).
 
 You can then visit the webpage and / register to create an account.
 
 By default the Jobs are able to be queued and executed by a queue worker/horizon - We use horizon, but you can configure/protect this however you need.
 
-## Using the Crawler
+### With Docker
 
-We use a modified version of the `spatie/browsershot` package which provides the crawling functionality, if you're unable to install puppeteer on your server, then you cannot use this feature.
-
-Quick install for puppeteer:
-
-macOS:
+Put the secrets in a `.env` file next to `docker-compose.yml`, then start it with `docker compose up -d --build` and open http://localhost:8080.
 
 ```sh
-npm install puppeteer --global
+echo "APP_KEY=base64:$(openssl rand -base64 32)" >> .env
+echo "DB_PASSWORD=$(openssl rand -hex 24)" >> .env
+echo "REDIS_PASSWORD=$(openssl rand -hex 24)" >> .env
 ```
 
-Ubuntu 18 / 20:
+Mail only goes to the log until you set `MAIL_DRIVER` and its settings in the same file. The other settings are in `docker-compose.yml`.
+
+## Using the Crawler and the Visual Diff
+
+Both use a headless Chrome, through [spatie/browsershot](https://spatie.be/docs/browsershot) and Puppeteer. Puppeteer and Pixelmatch, which compares the screenshots, are installed by `npm install`, so keep `node_modules` on the server. Chrome itself is a separate download:
 
 ```sh
-curl -sL https://deb.nodesource.com/setup_current.x | sudo -E bash -
-
-sudo apt-get install -y nodejs gconf-service libasound2 libatk1.0-0 libc6 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgcc1 libgconf-2-4 libgdk-pixbuf2.0-0 libglib2.0-0 libgtk-3-0 libnspr4 libpango-1.0-0 libpangocairo-1.0-0 libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 ca-certificates fonts-liberation libappindicator1 libnss3 lsb-release xdg-utils wget
-
-sudo npm install --global --unsafe-perm puppeteer
-
-sudo chmod -R o+rx /usr/lib/node_modules/puppeteer/.local-chromium
+npx puppeteer browsers install chrome
 ```
 
-You can read more about this: https://github.com/spatie/browsershot#requirements
+On a Linux server, Chrome also needs [some system libraries](https://pptr.dev/troubleshooting#chrome-doesnt-launch-on-linux).
 
-## Using the Visual Diff
+These optional settings go in `.env`:
 
-The visual diff tool requires both `spatie/browsershot` (which uses puppeteer) and `Pixelmatch`
+| Setting | Use it when |
+| --- | --- |
+| `BROWSER_CHROME_PATH` | you want to use a Chrome or Chromium that is already installed |
+| `BROWSER_NODE_PATH` | `node` is not on the path of the queue worker or the web server |
+| `BROWSER_NO_SANDBOX=true` | Chrome's sandbox can't start, as in most containers |
 
-We use the following package to interact with the Pixelmatch node binaries: https://github.com/QortexDevs/laravel-visual-diff
+## SSL grades
 
-Quick install: `npm i pixelmatch`
+The grades come from [SSL Labs](https://www.ssllabs.com/). Set `SSLLABS_EMAIL` to an address that you registered with them to use the current version of their API; without it, the older one is used.
 
 ## Deploying
 

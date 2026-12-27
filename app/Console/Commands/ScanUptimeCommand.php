@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\CertificateCheck;
 use App\Jobs\UptimeCheck;
 use App\Website;
 use Illuminate\Console\Command;
@@ -32,7 +31,7 @@ class ScanUptimeCommand extends Command
     {
         Website::canScanUptime()->get()->each(function (Website $website) {
             UptimeCheck::dispatch($website);
-            dump('Uptime check queued for ' . $website->url);
+            dump('Uptime check queued for '.$website->url);
         });
     }
 }

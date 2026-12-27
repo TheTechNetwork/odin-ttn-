@@ -2,16 +2,16 @@
 
 namespace App\Notifications;
 
-use App\Website;
 use App\RobotScan;
+use App\Website;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class RobotsHasChanged extends Notification
 {
     use Queueable;
+
     /**
      * @var Website
      */
@@ -24,9 +24,6 @@ class RobotsHasChanged extends Notification
 
     /**
      * Create a new notification instance.
-     *
-     * @param Website $website
-     * @param RobotScan $scan
      */
     public function __construct(Website $website, RobotScan $scan)
     {
@@ -49,12 +46,12 @@ class RobotsHasChanged extends Notification
      * Get the mail representation of the notification.
      *
      * @param  mixed  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
+     * @return MailMessage
      */
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject('🤖 Change detected on: ' . $this->website->url)
+            ->subject('🤖 Change detected on: '.$this->website->url)
             ->markdown('mail.robots-changed', [
                 'website' => $this->website,
                 'scan' => $this->scan,

@@ -2,102 +2,72 @@
 
 namespace App\Crawler;
 
-use App\Website;
 use App\CrawledPage;
-use Illuminate\Support\Str;
 use App\Jobs\BrowserConsoleCheck;
-use Psr\Http\Message\UriInterface;
-use Psr\Http\Message\ResponseInterface;
+use App\Website;
 use GuzzleHttp\Exception\RequestException;
-use Spatie\Crawler\CrawlObserver as SpatieCrawlObserver;
+use Illuminate\Support\Str;
+use Spatie\Crawler\CrawlObservers\CrawlObserver as SpatieCrawlObserver;
+use Spatie\Crawler\CrawlProgress;
+use Spatie\Crawler\CrawlResponse;
+use Spatie\Crawler\Enums\ResourceType;
+use Spatie\Crawler\TransferStatistics;
 
 class CrawlObserver extends SpatieCrawlObserver
 {
-    /**
-     * @var Website
-     */
-    private $website;
+    public function __construct(private Website $website) {}
 
-    public function __construct(Website $website)
+    public function willCrawl(string $url, ?string $linkText, ?ResourceType $resourceType = null): void
     {
-        $this->website = $website;
-    }
-
-    public function willCrawl(UriInterface $url)
-    {
-        if (!Str::startsWith($url, $this->website->url)) {
-            return false;
+        if (Str::startsWith($url, $this->website->url)) {
+            $this->website->crawledPages()->firstOrCreate(['url' => $url]);
         }
-
-        $page = $this->website->crawledPages()->firstOrCreate([
-            'url' => $url,
-        ]);
-
-        $page->save();
     }
 
-    /**
-     * Called when the crawler has crawled the given url successfully.
-     *
-     * @param UriInterface $url
-     * @param ResponseInterface $response
-     * @param UriInterface|null $foundOnUrl
-     * @return bool
-     */
-    public function crawled(UriInterface $url, ResponseInterface $response, ?UriInterface $foundOnUrl = null)
+    public function crawled(string $url, CrawlResponse $response, CrawlProgress $progress): void
     {
-        $page = $this->website->crawledPages()->where('url', $url)->first();
+        $page = $this->page($url);
 
-        if (!$page) {
-            return false;
+        if (! $page) {
+            return;
         }
 
         $page->exception = null;
-        $page->response = $response->getStatusCode() . ' - ' . $response->getReasonPhrase();
+        $page->response = $response->status().' - '.$response->toPsrResponse()->getReasonPhrase();
 
-        if ($foundOnUrl) {
-            $pages = [];
-
-            if (!empty($page->found_on)) {
-                $pages = $page->found_on;
-            }
-
-            $pages[] = (string) $foundOnUrl;
-
-            $page->found_on = array_unique($pages);
+        if ($foundOnUrl = $response->foundOnUrl()) {
+            $page->found_on = array_values(array_unique([...($page->found_on ?? []), $foundOnUrl]));
         }
 
-        BrowserConsoleCheck::dispatch($this->website, $page);
+        $page->save();
 
-        return $page->save();
+        BrowserConsoleCheck::dispatch($this->website, $page);
     }
 
-    /**
-     * Called when the crawler had a problem crawling the given url.
-     *
-     * @param UriInterface $url
-     * @param RequestException $requestException
-     * @param UriInterface|null $foundOnUrl
-     * @return bool
-     */
-    public function crawlFailed(UriInterface $url, RequestException $requestException, ?UriInterface $foundOnUrl = null)
-    {
-        $page = $this->website->crawledPages()->where('url', $url)->first();
+    public function crawlFailed(
+        string $url,
+        RequestException $requestException,
+        CrawlProgress $progress,
+        ?string $foundOnUrl = null,
+        ?string $linkText = null,
+        ?ResourceType $resourceType = null,
+        ?TransferStatistics $transferStats = null,
+    ): void {
+        $page = $this->page($url);
 
-        if (!$page) {
-            return false;
+        if (! $page) {
+            return;
         }
 
         $page->response = null;
-        $page->exception = $requestException->getCode() . ' - ' . $requestException->getMessage();
+        $page->exception = $requestException->getCode().' - '.$requestException->getMessage();
+        $page->save();
 
         BrowserConsoleCheck::dispatch($this->website, $page);
-
-        return $page->save();
     }
 
-    private function notify(CrawledPage $page)
+    private function page(string $url): ?CrawledPage
     {
-//        dump($page->exception);
+        return $this->website->crawledPages()->firstWhere('url', $url);
     }
 }

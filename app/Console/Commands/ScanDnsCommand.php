@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\CertificateCheck;
 use App\Jobs\DnsCheck;
 use App\Website;
 use Illuminate\Console\Command;
@@ -32,7 +31,7 @@ class ScanDnsCommand extends Command
     {
         Website::canScanDns()->get()->each(function (Website $website) {
             DnsCheck::dispatch($website);
-            dump('DNS check queued for ' . $website->url);
+            dump('DNS check queued for '.$website->url);
         });
     }
 }

@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
+set -e
 
-[ ! -d "/var/www/storage/app" ] && cp -r /opt/storage/* /var/www/storage/
+as_www_data=(env HOME=/tmp setpriv --reuid=www-data --regid=www-data --init-groups)
 
-./artisan migrate
-./artisan horizon &
-exec php-fpm -c /etc/php7/php.ini &
-#/var/www/artisan serve --host 0.0.0.0 --port 9000
-nginx -g "daemon off;"
+# Fill in what a new or older storage volume is missing.
+cp -r --update=none /opt/storage/. storage/
+chown -R www-data:www-data storage
 
+"${as_www_data[@]}" php artisan migrate --force
+"${as_www_data[@]}" php artisan optimize
+
+"${as_www_data[@]}" php artisan horizon &
+"${as_www_data[@]}" php artisan schedule:work &
+php-fpm &
+nginx -g 'daemon off;' &
+
+# Stop when any of them stops, so that Docker restarts the container.
+trap 'exit 0' TERM INT
+trap 'kill $(jobs -p) 2>/dev/null; wait' EXIT
+wait -n

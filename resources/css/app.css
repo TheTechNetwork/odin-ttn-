@@ -1,0 +1,64 @@
+/* Ant Design's styles sit between Tailwind's reset and its utilities, so a utility class always wins. */
+@layer theme, base, antd, components, utilities;
+
+@import 'tailwindcss';
+
+@layer base {
+    body {
+        @apply bg-gray-100 text-sm text-gray-700;
+    }
+
+    a:not([class]) {
+        @apply text-blue-600 hover:text-blue-500;
+    }
+
+    pre {
+        @apply my-2 overflow-x-auto;
+    }
+
+    code {
+        @apply rounded-sm border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[.9em];
+    }
+}
+
+@layer components {
+    .panel {
+        @apply rounded-lg bg-white p-6 shadow-sm;
+    }
+
+    .heading {
+        @apply text-base font-semibold text-gray-900;
+    }
+
+    .button {
+        @apply inline-flex cursor-pointer items-center rounded-md border border-gray-300 bg-white px-4 py-1.5 font-medium text-gray-700 hover:border-blue-500 hover:text-blue-600 disabled:pointer-events-none disabled:opacity-40;
+    }
+
+    .button-primary {
+        @apply border-blue-600 bg-blue-600 text-white hover:border-blue-500 hover:bg-blue-500 hover:text-white;
+    }
+
+    .button-danger {
+        @apply border-red-600 text-red-600 hover:border-red-500 hover:text-red-500;
+    }
+
+    .input {
+        @apply block w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none aria-invalid:border-red-500;
+    }
+
+    .switch {
+        @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-gray-300 transition-colors checked:bg-blue-600 focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:outline-none;
+    }
+
+    .switch::before {
+        @apply absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-sm transition-transform content-[''];
+    }
+
+    .switch:checked::before {
+        @apply translate-x-5;
+    }
+
+    .tab {
+        @apply -mb-px cursor-pointer border-b-2 border-transparent px-1 py-3 text-base hover:text-blue-600 aria-selected:border-blue-600 aria-selected:font-medium aria-selected:text-blue-600;
+    }
+}

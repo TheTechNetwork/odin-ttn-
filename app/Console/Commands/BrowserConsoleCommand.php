@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\CrawledPage;
-use Illuminate\Console\Command;
 use App\Jobs\BrowserConsoleCheck;
+use Illuminate\Console\Command;
 
 class BrowserConsoleCommand extends Command
 {
@@ -34,7 +34,7 @@ class BrowserConsoleCommand extends Command
         $page = CrawledPage::findOrFail($pageId);
         $website = $page->website;
 
-        BrowserConsoleCheck::dispatchNow(
+        BrowserConsoleCheck::dispatchSync(
             $website, $page
         );
     }

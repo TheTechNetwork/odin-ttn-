@@ -3,8 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Jobs\VisualDiffCheck;
-use App\Jobs\CertificateCheck;
-use App\Jobs\UptimeCheck;
 use App\Website;
 use Illuminate\Console\Command;
 
@@ -33,7 +31,7 @@ class ScanVisualDiffsCommand extends Command
     {
         Website::canScanVisualDiffs()->get()->each(function (Website $website) {
             $website->visual_urls_to_scan->each(function ($url) use ($website) {
-                dump('Visual diff check queued for ' . $url);
+                dump('Visual diff check queued for '.$url);
                 VisualDiffCheck::dispatch($website, $url);
             });
         });

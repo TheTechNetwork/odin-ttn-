@@ -1,7 +1,7 @@
 @component('mail::message')
 # The SSL has expired on:  {{ $website->url }}
 
-SSL expired {{ now()->diffAsCarbonInterval($scan->valid_to)->forHumans(['join' => true]) }} ago.
+SSL expired {{ now()->diffAsCarbonInterval($scan->valid_to, true)->forHumans(['join' => true]) }} ago.
 
 Please advise the account manager to resolve.
 

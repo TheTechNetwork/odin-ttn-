@@ -2,12 +2,11 @@
 
 namespace App\Notifications;
 
-use App\Website;
 use App\DnsScan;
+use App\Website;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class DnsHasChanged extends Notification
 {
@@ -25,9 +24,6 @@ class DnsHasChanged extends Notification
 
     /**
      * Create a new notification instance.
-     *
-     * @param Website $website
-     * @param DnsScan $scan
      */
     public function __construct(Website $website, DnsScan $scan)
     {
@@ -50,12 +46,12 @@ class DnsHasChanged extends Notification
      * Get the mail representation of the notification.
      *
      * @param  mixed  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
+     * @return MailMessage
      */
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject('📚 Change detected on: ' . $this->website->url)
+            ->subject('📚 Change detected on: '.$this->website->url)
             ->markdown('mail.dns-changed', [
                 'website' => $this->website,
                 'scan' => $this->scan,
