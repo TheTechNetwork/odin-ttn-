@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 class PreventOverlappingJobs extends Migration
 {
@@ -44,13 +44,15 @@ class PreventOverlappingJobs extends Migration
      */
     public function down()
     {
-        Schema::table('websites', function (Blueprint $table) {
-            $table->dropColumn('in_queue_uptime');
-            $table->dropColumn('in_queue_dns');
-            $table->dropColumn('in_queue_crawler');
-            $table->dropColumn('in_queue_ssl');
-            $table->dropColumn('in_queue_robots');
-            $table->dropColumn('in_queue_og');
+        $queues = ['in_queue_uptime', 'in_queue_dns', 'in_queue_crawler', 'in_queue_ssl', 'in_queue_robots', 'in_queue_og'];
+        $indexed = [...$queues, 'ssl_enabled', 'uptime_keyword', 'robots_enabled', 'dns_enabled', 'cron_enabled', 'crawler_enabled'];
+
+        Schema::table('websites', function (Blueprint $table) use ($queues, $indexed) {
+            foreach ($indexed as $column) {
+                $table->dropIndex([$column]);
+            }
+
+            $table->dropColumn($queues);
         });
     }
 }

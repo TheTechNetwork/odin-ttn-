@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Website;
 use App\Jobs\CertificateCheck;
+use App\Website;
 use Illuminate\Console\Command;
 
 class CertificateCheckCommand extends Command
@@ -31,7 +31,7 @@ class CertificateCheckCommand extends Command
     {
         $websiteId = $this->argument('website');
 
-        CertificateCheck::dispatchNow(
+        CertificateCheck::dispatchSync(
             Website::findOrFail($websiteId)
         );
     }

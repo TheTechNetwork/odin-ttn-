@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\CertificateCheck;
 use App\Jobs\RobotsCheck;
 use App\Website;
 use Illuminate\Console\Command;
@@ -32,7 +31,7 @@ class ScanRobotsCommand extends Command
     {
         Website::canScanRobots()->get()->each(function (Website $website) {
             RobotsCheck::dispatch($website);
-            dump('Robots check queued for ' . $website->url);
+            dump('Robots check queued for '.$website->url);
         });
     }
 }

@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Website;
 use App\Jobs\DnsCheck;
+use App\Website;
 use Illuminate\Console\Command;
 
 class DnsCheckCommand extends Command
@@ -31,7 +31,7 @@ class DnsCheckCommand extends Command
     {
         $websiteId = $this->argument('website');
 
-        DnsCheck::dispatchNow(
+        DnsCheck::dispatchSync(
             Website::findOrFail($websiteId)
         );
     }

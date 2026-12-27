@@ -30,7 +30,7 @@ class AddingVisualDiffOptions extends Migration
         Schema::table('websites', function (Blueprint $table) {
             $table->dropColumn('visual_diff_enabled');
             $table->dropColumn('visual_diff_urls');
-//            $table->dropColumn('in_queue_visual_diff');
+            $table->dropColumn('in_queue_visual_diff');
         });
     }
 }

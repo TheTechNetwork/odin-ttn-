@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\VisualDiff;
-use App\CrawledPage;
-use App\Jobs\PageCheck;
+use App\Jobs\VisualDiffCheck;
 use App\Website;
 use Exception;
-use App\Jobs\VisualDiffCheck;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
@@ -18,9 +15,8 @@ class VisualDiffsController extends Controller
     /**
      * Handle the incoming request.
      *
-     * @param Request $request
-     * @param Website $website
      * @return Application|ResponseFactory|Response|void
+     *
      * @throws Exception
      */
     public function __invoke(Request $request, Website $website)
@@ -43,7 +39,7 @@ class VisualDiffsController extends Controller
             $previous = $result->last();
             $current = $result->first();
 
-            if (!$previous->diff_found&& !$current->diff_found) {
+            if (! $previous->diff_found && ! $current->diff_found) {
                 return null;
             }
 
@@ -58,7 +54,6 @@ class VisualDiffsController extends Controller
     }
 
     /**
-     * @param Website $website
      * @return ResponseFactory|Response
      */
     public function scan(Website $website)

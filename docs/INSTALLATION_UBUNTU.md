@@ -1,6 +1,6 @@
-## Odin installation guide for Ubuntu 20.04 LTS
+## Odin installation guide for Ubuntu 24.04 LTS
 
-This has been written for Ubuntu 20.04 LTS, but will likely work for future versions as well.
+This has been written for Ubuntu 24.04 LTS, but will likely work for future versions as well.
 Installations for Debian will be fairly similar as well.
 
 All commands should be run as root or with sudo.
@@ -13,24 +13,24 @@ All commands should be run as root or with sudo.
 - `apt update`
 
 #### Install PHP and dependencies
-- `apt install -y php7.4 php7.4-{dom,mbstring,curl,intl,opcache,ftp,gettext,iconv,json,phar,posix,readline,shmop,sockets,sysvmsg,sysvsem,sysvshm,tokenizer,fpm,pdo,mysqli}`
+- `apt install -y php8.5-{cli,fpm,curl,intl,mbstring,mysql,xml,zip}`
 
 #### Node.js setup
-- `curl -sL https://deb.nodesource.com/setup_current.x | sudo -E bash -`
+- `curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -`
 
 #### Install dependencies
-- `apt install -y curl unzip git nodejs nginx npm mariadb-server`
+- `apt install -y curl unzip git nodejs nginx mariadb-server`
 
 #### Install Composer
 - `curl -sS https://getcomposer.org/installer | sudo php -- --install-dir=/usr/local/bin --filename=composer`
 
 #### Clone Odin from GitHub
 - `cd /var/www`
-- `git clone https://github.com/maelstrom-cms/odin.git`
+- `git clone https://github.com/TheTechNetwork/odin-ttn-.git odin`
 - `cd /var/www/odin`
 
 #### Run Composer to install required dependencies
-- `composer install`
+- `composer install --no-dev`
 
 #### Run npm to install required Node.js dependencies
 - `npm install`
@@ -59,17 +59,13 @@ All commands should be run as root or with sudo.
 - `php artisan key:generate`
 
 #### Link the storage directory
-- `php artisan storage:link
+- `php artisan storage:link`
 
 #### Set up the database
 - `php artisan migrate`
 
-#### Test-run Odin
-- `npm run prod`
-
-> **Note:** You can also start in `dev` mode using `npm run dev`, or `watch` mode using `npm run watch`
-
-If no errors are thrown, exit with ctrl+c
+#### Build the web interface
+- `npm run build`
 
 ## Webserver configuration
 
@@ -92,11 +88,10 @@ Paste the following in `/etc/nginx/sites-available/odin.conf`
 ```
 server {
     listen 80;
-    server_name example.com
-    root /var/www/odin/public/;
+    server_name example.com;
+    root /var/www/odin/public;
 
     add_header X-Frame-Options "SAMEORIGIN";
-    add_header X-XSS-Protection "1; mode=block";
     add_header X-Content-Type-Options "nosniff";
 
     index index.php;
@@ -113,7 +108,7 @@ server {
     error_page 404 /index.php;
 
     location ~ \.php$ {
-        fastcgi_pass unix:/var/run/php/php7.4-fpm.sock;
+        fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
     }
@@ -124,20 +119,31 @@ server {
 }
 
 ```
-- Enable the configuration: `ln -s /etc/nginx/sites-available/odin.conf /etc/sites-enabled/odin.conf`
+- Enable the configuration: `ln -s /etc/nginx/sites-available/odin.conf /etc/nginx/sites-enabled/odin.conf`
 - Restart NGINX: `systemctl restart nginx`
 
-#### Systemd service
+## Running the scans
+
+#### Schedule
+- Add this line with `crontab -u www-data -e`: `* * * * * cd /var/www/odin && php artisan schedule:run >> /dev/null 2>&1`
+
+#### Queue
+By default every scan runs inside the schedule or the web page that asks for it. With Redis they run in the background instead.
+
+- `apt install -y redis-server`
+- Set `QUEUE_CONNECTION=redis` and `HORIZON_ENABLED=true` in `.env`
 - Paste the following in `/etc/systemd/system/odin.service`
 
 ```
 [Unit]
-Description=Odin application dashboard
+Description=Odin queue workers
+After=network.target redis-server.service mariadb.service
 
 [Service]
 User=www-data
 WorkingDirectory=/var/www/odin
-ExecStart=npm run prod
+ExecStart=/usr/bin/php artisan horizon
+Restart=always
 
 [Install]
 WantedBy=multi-user.target
@@ -146,21 +152,19 @@ WantedBy=multi-user.target
 - `systemctl daemon-reload`
 - `systemctl enable --now odin`
 
-## Using the Crawler
+## Using the Crawler and the Visual Diff
 
-#### Install dependencies
-- `apt install -y gconf-service libasound2 libatk1.0-0 libc6 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgcc1 libgconf-2-4 libgdk-pixbuf2.0-0 libglib2.0-0 libgtk-3-0 libnspr4 libpango-1.0-0 libpangocairo-1.0-0 libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 ca-certificates fonts-liberation libappindicator1 libnss3 lsb-release xdg-utils wget`
+Both need Chrome. Google's own package brings the system libraries it needs with it.
 
-#### Install Puppeteer
-- `npm install --global --unsafe-perm puppeteer`
+- `curl -fsSLO https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb`
+- `apt install -y ./google-chrome-stable_current_amd64.deb`
+- Set `BROWSER_CHROME_PATH=/usr/bin/google-chrome` in `.env`
 
-## Visual Diff
+## Updating
 
-#### If you dont already have it, install Puppeteer
-- `npm install --global --unsafe-perm puppeteer`
-
-#### Install Browsershot
-- `composer require spatie/browsershot`
-
-#### Install Pixelmatch
-- `npm i pixelmatch`
+- `git pull`
+- `composer install --no-dev`
+- `npm install`
+- `npm run build`
+- `php artisan migrate`
+- `php artisan horizon:terminate`, if you use the queue

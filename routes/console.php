@@ -1,18 +1,13 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Schedule;
 
-/*
-|--------------------------------------------------------------------------
-| Console Routes
-|--------------------------------------------------------------------------
-|
-| This file is where you may define all of your Closure based console
-| commands. Each Closure is bound to a command instance allowing a
-| simple approach to interacting with each command's IO methods.
-|
-*/
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->describe('Display an inspiring quote');
+Schedule::command('scan:uptime')->everyFiveMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('scan:robots')->hourly()->withoutOverlapping()->runInBackground();
+Schedule::command('scan:dns')->hourly()->withoutOverlapping()->runInBackground();
+Schedule::command('scan:certificates')->dailyAt('08:00')->withoutOverlapping()->runInBackground();
+Schedule::command('scan:opengraph')->dailyAt('08:00')->withoutOverlapping()->runInBackground();
+Schedule::command('scan:consoles')->daily()->withoutOverlapping();
+Schedule::command('scan:visual-diffs')->daily()->withoutOverlapping();
+Schedule::command('scan:crawler')->weekly()->withoutOverlapping();
+Schedule::command('horizon:snapshot')->everyFiveMinutes();

@@ -30,7 +30,7 @@ class ScanCrawlerCommand extends Command
     public function handle()
     {
         Website::canCrawl()->get()->each(function (Website $website) {
-            dump('Crawler queued for ' . $website->url);
+            dump('Crawler queued for '.$website->url);
             PageCheck::dispatch($website);
         });
     }

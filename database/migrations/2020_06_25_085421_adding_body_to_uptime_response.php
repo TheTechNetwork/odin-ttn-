@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 class AddingBodyToUptimeResponse extends Migration
 {
@@ -14,7 +14,7 @@ class AddingBodyToUptimeResponse extends Migration
     public function up()
     {
         Schema::table('uptime_scans', function (Blueprint $table) {
-            $table->text('response_body')->after('response_time');
+            $table->text('response_body')->nullable()->after('response_time');
         });
     }
 

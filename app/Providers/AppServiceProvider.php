@@ -2,38 +2,23 @@
 
 namespace App\Providers;
 
-use App\Website;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     *
-     * @return void
-     */
-    public function register()
-    {
-//        Website::observe(WebsiteObserver::class);
-    }
-
-    /**
-     * Bootstrap any application services.
-     *
-     * @return void
-     */
-    public function boot()
+    public function boot(): void
     {
         Schema::defaultStringLength(191);
 
         Queue::failing(function (JobFailed $event) {
-            logger()->error('job failed', [$event]);
-            // $event->connectionName
-            // $event->job
-            // $event->exception
+            logger()->error('job failed', [
+                'connection' => $event->connectionName,
+                'job' => $event->job->resolveName(),
+                'exception' => $event->exception,
+            ]);
         });
     }
 }

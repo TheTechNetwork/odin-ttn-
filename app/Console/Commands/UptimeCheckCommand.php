@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\CacheUptimeReport;
 use App\Jobs\UptimeCheck;
 use App\Website;
 use Illuminate\Console\Command;
-use App\Jobs\CacheUptimeReport;
 
 class UptimeCheckCommand extends Command
 {
@@ -33,7 +33,7 @@ class UptimeCheckCommand extends Command
         $websiteId = $this->argument('website');
         $website = Website::findOrFail($websiteId);
 
-        UptimeCheck::dispatchNow($website);
-        CacheUptimeReport::dispatchNow($website);
+        UptimeCheck::dispatchSync($website);
+        CacheUptimeReport::dispatchSync($website);
     }
 }

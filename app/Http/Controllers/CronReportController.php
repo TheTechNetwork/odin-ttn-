@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Website;
-use App\Jobs\UptimeCheck;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -12,8 +11,6 @@ class CronReportController extends Controller
     /**
      * Handle the incoming request.
      *
-     * @param Request $request
-     * @param Website $website
      * @return Response
      */
     public function __invoke(Request $request, Website $website)
@@ -22,7 +19,7 @@ class CronReportController extends Controller
 
         $limit = is_numeric($request->input('limit')) ? (int) $request->input('limit', 20) : 20;
 
-        $query = $website->cronPings()->orderBy('created_at', 'desc');
+        $query = $website->cronPings()->orderByDesc('created_at')->orderByDesc('id');
 
         $total = $query->count();
         $events = $query->take($limit)->get();

@@ -88,6 +88,7 @@ return [
     */
 
     'failed' => [
+        'driver' => 'database',
         'database' => env('DB_CONNECTION', 'mysql'),
         'table' => 'failed_jobs',
     ],

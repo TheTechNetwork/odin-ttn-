@@ -1,69 +1,37 @@
 {
     "private": true,
-    "scripts": {
-        "dev": "npm run development",
-        "development": "cross-env NODE_ENV=development node_modules/webpack/bin/webpack.js --progress --hide-modules --config=node_modules/laravel-mix/setup/webpack.config.js",
-        "watch": "npm run development -- --watch",
-        "watch-poll": "npm run watch -- --watch-poll",
-        "hot": "cross-env NODE_ENV=development node_modules/webpack-dev-server/bin/webpack-dev-server.js --inline --hot --config=node_modules/laravel-mix/setup/webpack.config.js",
-        "prod": "npm run production",
-        "production": "cross-env NODE_ENV=production node_modules/webpack/bin/webpack.js --no-progress --hide-modules --config=node_modules/laravel-mix/setup/webpack.config.js",
-        "changelog": "cln"
+    "type": "module",
+    "engines": {
+        "node": "^22.12.0 || >=24.0.0"
     },
-    "devDependencies": {
-        "@maelstrom-cms/toolkit": "^1.0.42",
-        "axios": "^1.0.0",
-        "bootstrap": "^5.0.0",
-        "cross-env": "^7.0.0",
-        "jquery": "^3.5.1",
-        "laravel-mix": "^6.0.0",
-        "sass": "^1.26.5",
-        "sass-loader": "^13.0.0"
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build"
     },
     "dependencies": {
-        "@data-ui/sparkline": "0.0.84",
-        "antd": "^5.0.0",
-        "aos": "^2.3.4",
-        "automatic-changelog": "^1.0.5",
-        "chart.js": "^4.0.0",
-        "pixelmatch": "^5.2.1",
-        "puppeteer": "^21.0.0",
-        "react": "18.2.0",
-        "react-chartjs-2": "^5.0.0",
-        "react-diff-viewer": "^3.0.0"
+        "pixelmatch": "^8.0.0",
+        "pngjs": "^7.0.0",
+        "puppeteer": "^26.3.0"
+    },
+    "devDependencies": {
+        "@ant-design/cssinjs": "~2.1.2",
+        "@ant-design/icons": "^6.3.4",
+        "@tailwindcss/vite": "^4.3.5",
+        "@vitejs/plugin-react": "^6.4.0",
+        "antd": "^6.7.5",
+        "axios": "^1.23.0",
+        "chart.js": "^4.6.4",
+        "dayjs": "^1.11.23",
+        "laravel-vite-plugin": "^3.2.2",
+        "react": "^19.3.1",
+        "react-chartjs-2": "^6.0.2",
+        "react-diff-viewer-continued": "^4.4.0",
+        "react-dom": "^19.3.1",
+        "tailwindcss": "^4.3.5",
+        "vite": "^8.4.6"
     },
     "overrides": {
-        "asn1.js": "npm:@unabandoned/asn1.js@^5.5.2",
-        "assert": "npm:@unabandoned/assert@^2.2.2",
-        "browserify-aes": "npm:@unabandoned/browserify-aes@^1.4.6",
-        "browserify-sign": "npm:@unabandoned/browserify-sign@^4.5.7",
-        "browserify-zlib": "npm:@unabandoned/browserify-zlib@^2.0.5",
-        "buffer": "npm:@unabandoned/buffer@^6.0.9",
-        "color": "npm:@unabandoned/color@^5.2.0",
-        "color-convert": "npm:@unabandoned/color-convert@^3.3.0",
-        "color-string": "npm:@unabandoned/color-string@^2.3.0",
-        "crypto-browserify": "npm:@unabandoned/crypto-browserify@^3.17.5",
-        "des.js": "npm:@unabandoned/des.js@^1.2.3",
-        "detective": "npm:@unabandoned/detective@^5.2.10",
-        "elliptic": "npm:@unabandoned/elliptic@^7.0.2",
-        "escodegen": "npm:@unabandoned/escodegen@^2.2.1",
-        "events": "npm:@unabandoned/events@^3.3.8",
-        "file-loader": "npm:@unabandoned/file-loader@^7.0.0",
-        "hash.js": "npm:@unabandoned/hash.js@^1.4.3",
-        "parse-asn1": "npm:@unabandoned/parse-asn1@^5.2.7",
-        "path-browserify": "npm:@unabandoned/path-browserify@^1.0.5",
-        "pbkdf2": "npm:@unabandoned/pbkdf2@^3.2.8",
-        "readable-stream": "npm:@unabandoned/readable-stream@^4.9.0",
-        "send": "npm:@unabandoned/send@^2.1.0",
-        "serve-static": "npm:@unabandoned/serve-static@^4.0.0",
-        "stream-browserify": "npm:@unabandoned/stream-browserify@^4.0.4",
-        "stream-http": "npm:@unabandoned/stream-http@^3.3.6",
-        "string_decoder": "npm:@unabandoned/string_decoder@^1.4.4",
-        "url": "npm:@unabandoned/url@^0.11.11",
-        "util": "npm:@unabandoned/util@^0.12.14",
-        "websocket-driver": "^0.8.3",
         "debug": "npm:@unabandoned/debug@^5.0.0",
-        "http-errors": "npm:@unabandoned/http-errors@^3.0.0",
         "mime-types": "npm:@unabandoned/mime-types@^4.0.0"
     }
 }

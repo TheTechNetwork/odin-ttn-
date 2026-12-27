@@ -35,9 +35,9 @@ class AllCheckersCommand extends Command
         $websiteId = $this->argument('website');
         $website = Website::findOrFail($websiteId);
 
-        DnsCheck::dispatchNow($website);
-        RobotsCheck::dispatchNow($website);
-        UptimeCheck::dispatchNow($website);
-        CertificateCheck::dispatchNow($website);
+        DnsCheck::dispatchSync($website);
+        RobotsCheck::dispatchSync($website);
+        UptimeCheck::dispatchSync($website);
+        CertificateCheck::dispatchSync($website);
     }
 }

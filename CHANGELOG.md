@@ -1,3 +1,19 @@
+## 27/12/2026
+
+### 💥 Changes
+
+- Laravel 7 to 13. PHP 8.4 and Node.js 22.12 are now the minimum.
+- The interface is built with Vite, Tailwind CSS 4, React 19 and Ant Design 6. Maelstrom is gone.
+- New Docker image, which also runs the scheduled scans. `docker-compose.yml` no longer contains passwords or an application key, so set your own.
+- Added tests.
+
+### 🐛 Bugs
+
+- Browser messages from a monitored website could run as code in the crawl report.
+- A cron API key only opens the cron pings, no longer other pages of the website it belongs to.
+- Websites on a port of their own are checked on that port.
+- Saving your account without a new password keeps the current one.
+
 ## 09/02/2021
 
 ### 💥 Changes

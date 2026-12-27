@@ -4,9 +4,8 @@ namespace App\Notifications;
 
 use App\Website;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class WebsiteIsBackUp extends Notification
 {
@@ -19,8 +18,6 @@ class WebsiteIsBackUp extends Notification
 
     /**
      * Create a new notification instance.
-     *
-     * @param Website $website
      */
     public function __construct(Website $website)
     {
@@ -42,12 +39,12 @@ class WebsiteIsBackUp extends Notification
      * Get the mail representation of the notification.
      *
      * @param  mixed  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
+     * @return MailMessage
      */
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject('🎉 Website Back Online: ' . $this->website->url)
+            ->subject('🎉 Website Back Online: '.$this->website->url)
             ->markdown('mail.website-up', ['website' => $this->website]);
     }
 
@@ -62,7 +59,7 @@ class WebsiteIsBackUp extends Notification
         return [
             'website_id' => $this->website->id,
             'url' => $this->website->url,
-            'event' => 'Website back up'
+            'event' => 'Website back up',
         ];
     }
 }

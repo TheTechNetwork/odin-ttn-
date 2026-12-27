@@ -2,12 +2,11 @@
 
 namespace App\Notifications;
 
-use App\Website;
 use App\CertificateScan;
+use App\Website;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class CertificateIsWeak extends Notification
 {
@@ -25,9 +24,6 @@ class CertificateIsWeak extends Notification
 
     /**
      * Create a new notification instance.
-     *
-     * @param Website $website
-     * @param CertificateScan $scan
      */
     public function __construct(Website $website, CertificateScan $scan)
     {
@@ -50,12 +46,12 @@ class CertificateIsWeak extends Notification
      * Get the mail representation of the notification.
      *
      * @param  mixed  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
+     * @return MailMessage
      */
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject('🔒 SSL is ineffective on: ' . $this->website->url)
+            ->subject('🔒 SSL is ineffective on: '.$this->website->url)
             ->markdown('mail.ssl-weak', [
                 'website' => $this->website,
                 'scan' => $this->scan,

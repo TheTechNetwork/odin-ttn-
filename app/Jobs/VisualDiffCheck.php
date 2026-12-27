@@ -2,14 +2,13 @@
 
 namespace App\Jobs;
 
-use App\Website;
-use App\Checkers\Robots;
 use App\Checkers\VisualDiff;
+use App\Website;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class VisualDiffCheck implements ShouldQueue
 {
@@ -24,9 +23,6 @@ class VisualDiffCheck implements ShouldQueue
 
     /**
      * Create a new job instance.
-     *
-     * @param Website $website
-     * @param string $url
      */
     public function __construct(Website $website, string $url)
     {
@@ -50,7 +46,7 @@ class VisualDiffCheck implements ShouldQueue
     {
         return [
             static::class,
-            'Website:' . $this->website->id,
+            'Website:'.$this->website->id,
         ];
     }
 }

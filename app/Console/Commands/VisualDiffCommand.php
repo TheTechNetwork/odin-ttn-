@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Website;
 use App\Jobs\VisualDiffCheck;
+use App\Website;
 use Illuminate\Console\Command;
 
 class VisualDiffCommand extends Command
@@ -41,13 +41,13 @@ class VisualDiffCommand extends Command
         $websiteId = $this->argument('website');
         $website = Website::findOrFail($websiteId);
 
-        if (!$website->visual_diff_enabled && !$forced) {
-            return $this->error('Visual diffs disabled for ' . $website->url . ', use --force to force a check.');
+        if (! $website->visual_diff_enabled && ! $forced) {
+            return $this->error('Visual diffs disabled for '.$website->url.', use --force to force a check.');
         }
 
         $website->visual_urls_to_scan->each(function ($url) use ($website) {
-            dump('Visual diff running for ' . $url);
-            VisualDiffCheck::dispatchNow($website, $url);
+            dump('Visual diff running for '.$url);
+            VisualDiffCheck::dispatchSync($website, $url);
         });
     }
 }

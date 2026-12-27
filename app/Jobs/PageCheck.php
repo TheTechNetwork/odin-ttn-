@@ -2,14 +2,13 @@
 
 namespace App\Jobs;
 
-use App\Website;
 use App\Checkers\Page;
-use App\Checkers\Certificate;
+use App\Website;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class PageCheck implements ShouldQueue
 {
@@ -22,8 +21,6 @@ class PageCheck implements ShouldQueue
 
     /**
      * Create a new job instance.
-     *
-     * @param Website $website
      */
     public function __construct(Website $website)
     {
@@ -49,7 +46,7 @@ class PageCheck implements ShouldQueue
     {
         return [
             static::class,
-            'Website:' . $this->website->id,
+            'Website:'.$this->website->id,
         ];
     }
 }

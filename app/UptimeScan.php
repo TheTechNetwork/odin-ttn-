@@ -14,12 +14,11 @@ class UptimeScan extends Model
 
     public function getOfflineAttribute()
     {
-        return !$this->was_online;
+        return ! $this->was_online;
     }
 
     public function getOnlineAttribute()
     {
         return $this->was_online;
     }
-
 }

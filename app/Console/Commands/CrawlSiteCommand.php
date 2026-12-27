@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Website;
 use App\Jobs\PageCheck;
+use App\Website;
 use Illuminate\Console\Command;
 
 class CrawlSiteCommand extends Command
@@ -31,7 +31,7 @@ class CrawlSiteCommand extends Command
     {
         $websiteId = $this->argument('website');
 
-        PageCheck::dispatchNow(
+        PageCheck::dispatchSync(
             Website::findOrFail($websiteId)
         );
     }

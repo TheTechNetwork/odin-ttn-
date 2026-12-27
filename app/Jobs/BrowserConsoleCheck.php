@@ -2,14 +2,14 @@
 
 namespace App\Jobs;
 
-use App\Website;
-use App\CrawledPage;
-use Illuminate\Bus\Queueable;
 use App\Checkers\BrowserConsole;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
+use App\CrawledPage;
+use App\Website;
+use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class BrowserConsoleCheck implements ShouldQueue
 {
@@ -27,9 +27,6 @@ class BrowserConsoleCheck implements ShouldQueue
 
     /**
      * Create a new job instance.
-     *
-     * @param Website $website
-     * @param CrawledPage $page
      */
     public function __construct(Website $website, CrawledPage $page)
     {
