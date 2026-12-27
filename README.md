@@ -91,6 +91,22 @@ These optional settings go in `.env`:
 
 The grades come from [SSL Labs](https://www.ssllabs.com/). Set `SSLLABS_EMAIL` to an address that you registered with them to use the current version of their API; without it, the older one is used.
 
+## Updating from the Laravel 7 version
+
+Back up the database first. The move has not been tried on a database with real data.
+
+-   Install PHP 8.4 or newer and Node.js 22.12 or newer, then run `composer install --no-dev`, `npm install`, `npm run build` and `php artisan migrate`. The compiled files in `public` are no longer part of the repository, so the build step is needed.
+-   Everyone has to sign in again.
+-   If you used the `APP_KEY` from the old `docker-compose.yml`, make a new one. It was public.
+
+With Docker, save the database before you update, using the old password:
+
+```sh
+docker exec odin-db mariadb-dump -u odin -p'<old password>' odin > odin.sql
+```
+
+`docker-compose.yml` no longer contains any secrets, so create the `.env` file described above. An existing database keeps its old password: put that one in `DB_PASSWORD`, and change it in MariaDB as well if it was the public one from the old file.
+
 ## Deploying
 
 Deploying the project is very similar to installing it, the steps will differ depending on your hosting environment, there's plenty of tutorials online about how to deploy onto various platforms: https://www.google.com/search?q=how+to+deploy+laravel%20project
